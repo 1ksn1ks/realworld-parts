@@ -61,3 +61,51 @@ the fraction ≤ 4 px.
   height. Use only the joint all-frame fit; the cloud is for the rough start and the ground level only.
 - **Tracing outlines or matching corners one photo at a time.** Both failed on the same scene before the joint plane fit.
 - **Default shapes.** Every part has to be measured or fitted; never fill a gap with an assumed size.
+
+## Lessons from W03, round 2 (parts)
+
+### Check that a part exists before you fit it
+A part that is not there will still "fit": the optimiser shrinks it onto edges that belong to something else. On W03,
+a half-round gutter hung in front of the fascia collapsed to its lower radius bound in every variant. Close low views
+(eave corners) showed **one** dark sheet-metal band with a flat underside and square corners, and the downpipes left
+from its underside: a box gutter, already modelled as the eave band. Rules:
+
+- Before adding a part, look at its cross-section in the closest views (corners, ends, views from below).
+- If a size parameter of the part runs to its bound in every fit, treat that as evidence the part is absent or a
+  different shape, not as a measurement.
+
+### Thin parts are measured from profiles, not fitted
+Downpipes, posts and rails are only 2 to 6 px wide in most frames. Both silhouette lines fall inside one search window,
+snap onto the same photo edge (often a wall corner next to them), and the radius collapses. Instead:
+
+- **Width:** sample intensity profiles across the projected axis in the closest frames and take the dark (or light)
+  band between the strongest opposite-polarity edge pair. Use r = half-width · distance / focal length. Prefer views
+  where one side is against the sky; on sunlit walls the part's own shadow widens the band.
+- **Fix the width** at the median of the clean profiles, then fit only the **position** (axis), using silhouettes only in
+  frames where the part is at least about 2.5 px in radius.
+- Pin both ends to the parts they connect (gutter or roof above, ground below).
+
+### Repeated parts slip by one period
+Stairs, railings with many balusters and window rows are periodic. With a search radius close to the period, the fit
+can lock one step off, and every residual still looks small. Rules:
+
+- **Count** the repeats by eye in the clearest frames and lock the count.
+- Model the repeated part as **one** object, with the total size and spacing derived from it (rise = total height /
+  count). Never give each repeat its own free parameters.
+- **Anchor both ends** to something that cannot move: the top to the floor it serves, the bottom to the ground plane.
+  Add the end line (the foot of the last riser) as an edge; without it, a shift of one period has no cost.
+
+### Edges must never disappear when parameters change
+If a model edge exists only for some parameter values (a part dropped when it leaves its wall, a cap removed when its
+thickness reaches 0, a silhouette skipped when it gets thin), the optimiser can switch it off. A missing edge then
+contributes **zero** residual, so the "best" fit is the one that deletes the evidence. On W03 this shrank pipes and
+pushed windows off their walls. Rules:
+
+- Build every edge for every parameter value. Clamp positions instead of dropping parts, and let sizes reach zero
+  instead of removing the geometry.
+- Decide which camera-dependent edges to use when the matches are made (per stage), never inside the residual
+  function.
+
+### Branch masks
+Mask only where branches overlap the model's edges in that frame, not whole cluttered regions. A wide mask quietly
+removes hard samples and makes the score look better than the fit is.
