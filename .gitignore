@@ -1,0 +1,27 @@
+# Blender backups and caches
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+
+# Large temp / working files (keep previews small, see previews/README.md)
+*.tmp
+*.bak
+*.log
+tmp/
+temp/
+renders/
+*.ply
+*.splat
+*.exr
+*.abc
+*.fbx
+*.zip
+*.7z
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
