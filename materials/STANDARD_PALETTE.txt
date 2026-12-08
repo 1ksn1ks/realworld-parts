@@ -1,0 +1,34 @@
+REALWORLD-PARTS - STANDARD PALETTE (v1, 2026-12-08)
+Colours as sRGB hex. Metallic / roughness = PBR shine by material type.
+MEASURED = from Brezovica church photos (median of 5 sunlit whole-area averages)
+or owner-confirmed. GUESS = placeholder, measure once on a real building before use.
+
+ROOFS                         hex       metal  rough  status
+roof_clay_terracotta          #e56a50   0      0.75   MEASURED (church, typical new/clean clay)
+roof_clay_aged                (measure) 0      0.75   GUESS - darker weathered clay, next building
+roof_concrete_brown           (measure) 0      0.8    GUESS
+roof_anthracite               (measure) 0      0.7    GUESS
+roof_copper_patina_green      (measure) 1      0.5    GUESS
+
+WALLS / STONE                 hex       metal  rough  status
+plaster_wall_offwhite         #dbd3cd   0      0.9    MEASURED
+plinth_stone                  #d4c8b7   0      0.8    MEASURED
+window_door_surround          #ccb59a   0      0.8    MEASURED
+
+METAL                         hex       metal  rough  status
+copper_tower_top (aged brown) #9a7d6b   1      0.45   MEASURED (sunlit; overcast frames read wrongly grey-green)
+gold_cross_orb                #d4a640   1      0.25   OWNER DECISION
+sheet_metal_dark (hoods, caps, verges) #211e1e  0.7  0.5  MEASURED
+gutter_downpipe               #7d6f6b   0.7    0.5    MEASURED
+painted_iron_black (gates, ridge crosses) #151515  0  0.55  MEASURED
+
+WOOD / GLASS                  hex       metal  rough  status
+door_wood                     #9b6851   0      0.7    MEASURED
+louvre_opening_wood           #593223   0      0.7    MEASURED/ADJUSTED
+glass                         (dark)    0      0.05   type default
+
+RULES
+- Snap to a standard if the measured colour is within deltaE 8; otherwise keep
+  the measured value and log it as a candidate new standard (owner approves).
+- Shine always from the material type, never from the photo.
+- Colours never assumed from the material name.

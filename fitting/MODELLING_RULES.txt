@@ -1,0 +1,135 @@
+REALWORLD-PARTS - MODELLING RULES (v1, 2026-12-08)
+Learned on the Brezovica church (church_v1..v21). Written for an autonomous local
+model (Qwen) working with NO human in the loop. A part is DONE only when the
+visual self-review AND every hard gate pass. Either one alone can FAIL it.
+
+==================================================================
+1. CORE RULES
+==================================================================
+- Photos show ONE moment, not the build. Movable parts (gates, doors, shutters)
+  are modelled CLOSED in their real closed position (e.g. a gate directly over
+  its door, hinged on the jambs). Colours only from sunlit frames; overcast or
+  backlit frames are marked "not for colour".
+- Shadows, stains, moss and lighting NEVER become geometry or asymmetry.
+- Symmetry & basics: if the building looks symmetrical, or a part is basic
+  (roofs, hoods, downpipes, crosses, windows in a row), all matching parts use
+  the SAME function with the SAME parameters.
+- One function per element type: every part is built through a parts_lib
+  function listed in ELEMENTS.md (type | function | instances | proof photo IDs).
+  No second version of a downpipe/hood/roof. A deviating instance needs the
+  photo ID that proves it, written next to it. Unlisted builder = FAIL.
+- Builder logic for every part, answered in ELEMENTS.md:
+    how is it fixed? where does the water go? how does it open / work?
+  Any answer "it doesn't" = FAIL, even if every number passes.
+- Never mirror E/W. Every mesh is a closed solid (0 non-manifold edges).
+- Never overwrite: save building_vN+1 after each step.
+- No unlabelled guesses: any assumption is written as GUESS and must be
+  confirmed in a photo (ID) before building. Photos beat the brief.
+  OWNER_DECISIONS.md beats everything.
+- Same suspicious spot flagged twice = mandatory FIX unless independent data
+  (city LoD2 / LiDAR) disproves it. "Probably the camera" is not accepted.
+- Game-ready: roof tiles as stepped rows (~12 cm), small detail in baked
+  normal map, not one mesh per tile (ultra tier may instance tiles up close).
+
+==================================================================
+2. PROPORTION RULE (features on an accurate shell)
+==================================================================
+- Shell dimensions come from topography / city data and are fixed.
+- Features are placed ONLY as % of their parent face:
+    x% from left edge, y% from bottom, w% and h% of the face.
+  No absolute measuring, no splat fitting, no measuring scripts.
+- Read % from a RECTIFIED face crop (homography from the face's 4 shell
+  corners in a labelled photo), never from a raw angled photo.
+  Use 2-3 labelled photos per face, take the median %.
+- Store per feature in ELEMENTS.md: parent_face, x%, y%, w%, h%, photo IDs.
+  Builder functions take % and convert to metres from the shell.
+- Repeating/symmetric siblings share one % set (same w%/h%, spacing as % of face).
+- Pixel offsets are used only in the QA overlay check, never for placement.
+
+==================================================================
+3. LABELLED REFERENCE (LABELS.md)
+==================================================================
+- Per part type: 3-5 photo IDs (sunlit, close, best-aligned, nothing in front)
+  plus the COLMAP-solved camera for each.
+- Occluders (trees, cars, people) handled by depth test against the scene and
+  by picking clean frames. (SAM masking is NOT used.)
+- The agent compares ONLY against labelled frames. Owner checks LABELS.md
+  before a new building starts.
+
+==================================================================
+4. VISUAL SELF-REVIEW (mandatory after EVERY part)
+==================================================================
+1. Render the part from the solved camera of each labelled photo:
+   PHOTO | MODEL | OVERLAY sheets, plus a walk-around (4+ angles) and
+   2-3 m close-ups, under sun + sky light (QA_LIGHT), never flat grey.
+2. Fill this table per part BEFORE any verdict. Every row cites the sheet /
+   photo ID it looked at. No "looks good".
+   - Shape: outline matches photo? where does it differ (side, approx %)?
+   - Position: same place relative to neighbours (x%, y% of face)?
+   - Count: same number of elements as photo (windows, crosses, pipes, rows)?
+   - Physics: what holds it up, does it touch its support, could it exist?
+   - Water: where does rain go, does it reach gutter / downpipe / ground?
+   - Function: how does it open / attach / work; movable parts closed?
+   - Siblings: identical to same-type siblings? if not, which photo proves it?
+   - Artefacts: floating, gaps, intersections, zigzags, spikes, placeholder
+     boxes, shadows turned into geometry?
+   List at least one concrete difference, or write
+   "none found in <photo IDs>".
+3. Any row "no / doesn't / unclear" = FAIL -> fix -> re-render -> re-fill.
+4. Every 5 parts: a fresh session with no history re-does the review on the
+   whole building, trusting nothing from earlier reports.
+
+==================================================================
+5. HARD GATES - qa_check.py (headless Blender, one command)
+==================================================================
+Outputs qa_report.json + qa_sheet.jpg. Exit code 0 only if ALL pass.
+Thresholds live in qa_config.json (set by calibration, owner-locked).
+ a) Manifold: 0 non-manifold edges per object.
+ b) Floating: downward ray from each object's lowest verts hits ground or
+    another part within 2 cm.
+ c) Intersection: no unintended interpenetration (BVH), except whitelisted
+    pairs in ELEMENTS.md.
+ d) Silhouette: model vs photo outline per labelled camera; IoU >= threshold,
+    max edge offset <= N px; report worst 5 photos.
+ e) Siblings: same-type instances identical within tolerance unless a proof
+    photo ID is listed.
+ f) Registry: every object maps to an ELEMENTS.md type + function.
+ g) Colour/shine: material colour within deltaE of its STANDARD_PALETTE entry
+    (or measured value / OWNER_DECISIONS.md); PBR values match the table.
+ h) Roof facets: no spikes / zigzags (normal outliers), no rows poking through.
+ i) City data (when available): eave / ridge heights vs LoD2 within tolerance.
+Visual says OK but a gate fails = FAIL (gate wins).
+Gates pass but the review sees a defect = FAIL (eyes win).
+
+==================================================================
+6. COLOUR & SHINE
+==================================================================
+- Use STANDARD_PALETTE.txt first. Measure only to pick / confirm the standard:
+  median of whole-area averages over the 5 best-aligned sunlit close photos
+  (never spot samples, never one brightest photo). Thin parts: averaged from
+  hand-drawn crops on sunlit close-ups.
+- If the measured colour is within deltaE 8 of a standard -> SNAP to the standard.
+  If not -> keep measured value, log it as a candidate new standard for the owner.
+- Shine (metallic / roughness) always comes from the material type in the palette.
+- Judge colours only under sun + sky light.
+
+==================================================================
+7. LOOP & STOP RULES (AGENT_LOOP)
+==================================================================
+- Build one part -> visual self-review -> qa_check.py -> fix only what
+  failed -> repeat.
+- 3 consecutive fails on the same item = STOP. Write FAIL_<part>.md with the
+  sheets and the filled table, wait for the owner.
+- Max ~12 image reads per part.
+- Never edit qa_config.json, qa_check.py, LABELS.md or STANDARD_PALETTE.txt
+  to pass. Log requests for the owner instead.
+- Write/refresh HANDOFF.md after every major step; keep it short. HANDOFF.md
+  keeps a "suspicious places" list (see the same-error-twice rule).
+
+==================================================================
+8. CALIBRATION (before trusting the harness)
+==================================================================
+- church_v21 must PASS. church_v13 (gate floating 1 m beside the door) and
+  church_v14 (apse roof zigzag) must FAIL, on the right gate AND in the
+  visual review. If a known defect is not caught, add a check until it is.
+- Results go to CALIBRATION.md (version | expected | got | failing gate/row).
