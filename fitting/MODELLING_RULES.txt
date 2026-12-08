@@ -127,9 +127,12 @@ Gates pass but the review sees a defect = FAIL (eyes win).
   keeps a "suspicious places" list (see the same-error-twice rule).
 
 ==================================================================
-8. CALIBRATION (before trusting the harness)
+8. SELF-TEST (before trusting the harness)
 ==================================================================
-- church_v21 must PASS. church_v13 (gate floating 1 m beside the door) and
-  church_v14 (apse roof zigzag) must FAIL, on the right gate AND in the
-  visual review. If a known defect is not caught, add a check until it is.
-- Results go to CALIBRATION.md (version | expected | got | failing gate/row).
+- qa/tests/run_tests.sh generates a known-good test building from parts_lib plus
+  broken copies with one injected defect each (floating gate, open gate, roof
+  zigzag, intersection, hole, odd sibling, wrong colour/shine, shifted or missing
+  window, shadow turned into geometry). GOOD must PASS, every BROKEN copy must FAIL
+  on the right gate AND in the visual review. If a defect is not caught, improve the
+  check until it is. Works anywhere, no real reference building needed.
+- Results go to qa/tests/RESULTS.md (version | expected | got | failing gate/row).
